@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roman Shade Pricer</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a18;min-height:100vh;padding:24px 16px 48px}
+  h1{font-size:20px;font-weight:600;margin-bottom:4px}
+  .subtitle{font-size:13px;color:#888780;margin-bottom:24px}
+  .container{max-width:680px;margin:0 auto}
+  .card{background:#fff;border:0.5px solid #e0dfd8;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+  .step-label{font-size:11px;font-weight:600;color:#aaa;letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .frow.single{grid-template-columns:1fr}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;color:#666}
+  .field input,.field select{font-size:14px;color:#1a1a18;background:#f7f6f2;border:0.5px solid #ccc;border-radius:8px;padding:8px 10px;width:100%;outline:none;transition:border-color .15s}
+  .field input:focus,.field select:focus{border-color:#378add}
+  .price-pill{display:inline-block;margin-top:5px;font-size:13px;font-weight:600;color:#0f6e56;background:#e1f5ee;border-radius:6px;padding:3px 10px}
+  .price-pill.empty{color:#aaa;background:#f1efe8;font-weight:400}
+  .divider{border:none;border-top:0.5px solid #e8e6e0;margin:14px 0}
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .mc{background:#f7f6f2;border-radius:8px;padding:12px 14px}
+  .mc .ml{font-size:12px;color:#888;margin-bottom:4px}
+  .mc .mv{font-size:20px;font-weight:600;color:#1a1a18;line-height:1.2}
+  .mc .ms{font-size:11px;color:#aaa;margin-top:2px}
+  .trow{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;font-size:13px;color:#666}
+  .trow .amt{font-size:13px;color:#1a1a18;font-weight:500}
+  .trow.grand{font-size:15px;font-weight:500;color:#666;padding-top:8px}
+  .trow.grand .amt{font-size:18px;color:#1a1a18}
+  .trow.muted{opacity:.35}
+  .trow.profit{color:#854f0b}
+  .trow.profit .amt{color:#854f0b}
+  .trow.grandprice{font-size:15px;font-weight:600;color:#1a1a18;padding-top:8px;border-top:0.5px solid #e8e6e0;margin-top:4px}
+  .trow.grandprice .amt{font-size:22px;color:#185fa5}
+  .warn{background:#fef3cd;color:#856404;font-size:12px;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:none;border:0.5px solid #ffc107}
+  .tog-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0}
+  .tog-wrap{position:relative;width:38px;height:22px;flex-shrink:0;margin-top:1px}
+  .tog-wrap input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer;margin:0;z-index:2}
+  .tog-track{position:absolute;inset:0;background:#ccc;border-radius:11px;transition:background .2s}
+  .tog-thumb{position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .tog-wrap input:checked~.tog-track{background:#1d9e75}
+  .tog-wrap input:checked~.tog-track~.tog-thumb{transform:translateX(16px)}
+  .tog-wrap input:disabled~.tog-track{opacity:.6;cursor:not-allowed}
+  .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600;margin-left:6px;vertical-align:middle}
+  .badge-req{background:#e6f1fb;color:#185fa5}
+  .badge-opt{background:#f1efe8;color:#888;border:0.5px solid #ddd}
+  .lining-fields{margin-top:8px}
+  .lining-fields.hidden{display:none}
+  .note{font-size:12px;color:#aaa;padding:8px 0}
+  .series-header{font-size:11px;color:#aaa;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:6px 0 2px}
+  optgroup{font-style:normal}
+  @media(max-width:480px){.frow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Roman Shade Pricer</h1>
+  <p class="subtitle">Labor ₱300/sq ft &nbsp;·&nbsp; Minimum 15 sq ft &nbsp;·&nbsp; Lining charged by fabric yards</p>
+
+  <div class="card">
+    <div class="step-label">Step 1 — Dimensions</div>
+    <div class="frow">
+      <div class="field"><label>Width</label><input type="number" id="w" value="36" min="0.1" step="0.01" oninput="calc()"></div>
+      <div class="field"><label>Length (drop)</label><input type="number" id="l" value="60" min="0.1" step="0.01" oninput="calc()"></div>
+    </div>
+    <div class="frow">
+      <div class="field">
+        <label>Unit of measurement</label>
+        <select id="unit" onchange="calc()">
+          <option value="in">Inches (in)</option>
+          <option value="ft" selected>Feet (ft)</option>
+          <option value="cm">Centimeters (cm)</option>
+          <option value="mm">Millimeters (mm)</option>
+          <option value="m">Meters (m)</option>
+          <option value="yd">Yards (yd)</option>
+        </select>
+      </div>
+      <div class="field"><label>Number of folds</label><input type="number" id="folds" value="4" min="0" step="1" oninput="calc()"></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>Fold spacing (cm)</label><input type="number" id="fsp" value="20" min="5" step="1" oninput="calc()"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-label">Step 2 — Face Fabric</div>
+    <div class="frow single">
+      <div class="field">
+        <label>Select fabric (code — series)</label>
+        <select id="fabric-select" onchange="onFabricSelect()">
+          <option value="">— choose a fabric —</option>
+        </select>
+        <span class="price-pill empty" id="fabric-price-pill">No fabric selected</span>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="field">
+        <label>Or enter price manually (₱/yard)</label>
+        <input type="number" id="fp" value="0" min="0" step="0.01" oninput="onManualPrice()">
+      </div>
+      <div class="field">
+        <label>Fabric type</label>
+        <select id="ftype" onchange="onTypeChange()">
+          <option value="thin">Thin — lining required</option>
+          <option value="thick">Thick — lining optional</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="tog-row">
+      <div class="tog-wrap">
+        <input type="checkbox" id="ltog" checked onchange="calc()">
+        <div class="tog-track"></div>
+        <div class="tog-thumb"></div>
+      </div>
+      <div>
+        <span style="font-size:14px;font-weight:500">Add lining</span>
+        <span class="badge badge-req" id="lbadge">required for thin fabric</span>
+        <div style="font-size:12px;color:#888;margin-top:4px" id="lsub">Lining is charged by fabric yards only — no extra labor fee (labor is already covered)</div>
+      </div>
+    </div>
+
+    <div class="lining-fields" id="lining-fields">
+      <div class="frow single">
+        <div class="field">
+          <label>Select lining fabric</label>
+          <select id="lining-select" onchange="onLiningSelect()">
+            <option value="">— choose a lining —</option>
+          </select>
+          <span class="price-pill empty" id="lining-price-pill">No lining selected</span>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Or enter lining price manually (₱/yard)</label>
+          <input type="number" id="lp" value="0" min="0" step="0.01" oninput="onManualLiningPrice()">
+        </div>
+        <div class="field"><label>&nbsp;</label><div class="note" style="padding-top:10px">Uses same yardage as face fabric</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step-label">Step 3 — Results</div>
+    <div class="warn" id="warnbox">⚠ Area is below the 15 sq ft minimum — billing at 15 sq ft.</div>
+
+    <div class="mgrid" style="margin-bottom:16px">
+      <div class="mc"><div class="ml">Finished area</div><div class="mv" id="r-area">—</div><div class="ms">sq ft</div></div>
+      <div class="mc"><div class="ml">Billed area</div><div class="mv" id="r-billed">—</div><div class="ms">sq ft (min 15)</div></div>
+      <div class="mc"><div class="ml">Fabric yards</div><div class="mv" id="r-yds">—</div><div class="ms">face &amp; lining</div></div>
+      <div class="mc"><div class="ml">Cut size</div><div class="mv" id="r-cut">—</div><div class="ms">W × L (cm)</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="trow">
+      <span>Labor <span style="font-size:11px;color:#aaa">(₱300 × billed sq ft)</span></span>
+      <span class="amt" id="r-labor">—</span>
+    </div>
+    <div class="trow">
+      <span>Face fabric <span style="font-size:11px;color:#aaa" id="d-fabric">—</span></span>
+      <span class="amt" id="r-fabric">—</span>
+    </div>
+    <div class="trow" id="lining-row">
+      <span>Lining fabric <span style="font-size:11px;color:#aaa" id="d-lining">—</span> <span style="font-size:11px;color:#aaa">(labor incl.)</span></span>
+      <span class="amt" id="r-lining">—</span>
+    </div>
+
+    <div class="divider"></div>
+    <div class="trow grandprice"><span>Total</span><span class="amt" id="r-client">—</span></div>
+    <span id="r-total" style="display:none"></span>
+    <span id="r-profit" style="display:none"></span>
+  </div>
+</div>
+
+<script>
+const CM={mm:.1,cm:1,in:2.54,ft:30.48,yd:91.44,m:100};
+const fmt=v=>'₱'+v.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// ── Fabric data ──────────────────────────────────────────────────────────────
+const OUTER=[{series:"Fabric Registry - Outer",code:"Victoria VT300",price:404},{series:"Fabric Registry - Outer",code:"Aphrodite AP100",price:440},{series:"Fabric Registry - Outer",code:"Athena AT200",price:452},{series:"Fabric Registry - Outer",code:"Oxford OX1300",price:548},{series:"Fabric Registry - Outer",code:"Morris MR1200",price:548},{series:"Fabric Registry - Outer",code:"Cassanova CS900",price:608},{series:"Fabric Registry - Outer",code:"Velour VL800",price:620},{series:"Fabric Registry - Outer",code:"Thalia TH2100",price:620},{series:"Fabric Registry - Outer",code:"Yara YR2300",price:644},{series:"Fabric Registry - Outer",code:"Calypso CL500",price:644},{series:"Fabric Registry - Outer",code:"Luna LN600",price:692},{series:"Fabric Registry - Outer",code:"Easter ES2200",price:692},{series:"Fabric Registry - Outer",code:"Venus VN1800",price:716},{series:"Fabric Registry - Outer",code:"Havana HV1100",price:1076},{series:"Fabric Registry - Outer",code:"Diana DN2600",price:1136},{series:"Fabric Registry - Outer",code:"Neptune NP2400",price:1412},{series:"Fabric Registry - Outer",code:"Freya (Blackout) FY2800",price:668},{series:"Fabric Registry - Outer",code:"Vesper (Blackout) VP1600",price:836},{series:"Fabric Registry - Outer",code:"Hera (Blackout) HR1700",price:1004},{series:"Fabric Registry - Outer",code:"Arya (Blackout) AR2700",price:1100},{series:"Fabric Registry - Outer",code:"Gotham (Blackout) GT1500",price:1220},{series:"Fabric Registry - Outer",code:"Tiffany (Blackout) TF2500",price:1172},{series:"Fabric Registry - Outer",code:"Raffia (Blackout) RF2000",price:1412},{series:"Fabric Registry - Outer",code:"Persia (Blackout) PS1900",price:1412},{series:"Fabric Collection No. 3 - Outer",code:"Seattle Semi Blockout",price:680},{series:"Fabric Collection No. 3 - Outer",code:"New York Semi Blockout",price:680},{series:"Fabric Collection No. 4 - Outer",code:"Rome Semi Blockout",price:480},{series:"Fabric Collection No. 4 - Outer",code:"Austin Semi Blockout",price:680},{series:"Fabric Collection No. 4 - Outer",code:"Chicago Semi Blockout",price:680},{series:"Fabric Collection No. 4 - Outer",code:"Milan Blockout",price:920},{series:"Fabric Collection No. 4 - Outer",code:"Florence Blockout",price:1020},{series:"Fabric Life - Euphoria 110″",code:"Bone",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Antique",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Gravel",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Dove",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Peyote",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Fog",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Nardogrey",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Cobblestone",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Shark",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Lotus",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Periwinkle",price:1060},{series:"Fabric Life - Euphoria 110″",code:"Crockery",price:1060},{series:"Fabric Life - Night time 110″",code:"Cement",price:1320},{series:"Fabric Life - Night time 110″",code:"Blue Jay",price:1320},{series:"Fabric Life - Night time 110″",code:"Drizzle",price:1320},{series:"Fabric Life - Night time 110″",code:"Funghi",price:1320},{series:"Fabric Life - Night time 110″",code:"Taupe",price:1320},{series:"Fabric Life - Night time 110″",code:"Khaki",price:1320},{series:"Fabric Life - Night time 110″",code:"Steel",price:1320},{series:"Fabric Life - Night time 110″",code:"Denim",price:1320},{series:"Fabric Life - Night Out 110″",code:"Limestone",price:1320},{series:"Fabric Life - Night Out 110″",code:"Fossil",price:1320},{series:"Fabric Life - Night Out 110″",code:"Havana",price:1320},{series:"Fabric Life - Night Out 110″",code:"Ash",price:1320},{series:"Fabric Life - Night Out 110″",code:"Feather",price:1320},{series:"Fabric Life - Night Out 110″",code:"Smoke",price:1320},{series:"Fabric Life - Night Out 110″",code:"Horizon",price:1320},{series:"Fabric Life - Night Out 110″",code:"Shadow",price:1320},{series:"Fabric Life - Night Out 110″",code:"Bison",price:1320},{series:"Fabric Life - Night Out 110″",code:"Silver",price:1320},{series:"Fabric Life - Night Out 110″",code:"Truffle",price:1320},{series:"Fabric Life - Night Out 110″",code:"Vulcan",price:1320},{series:"Fabric Life - YF16 110″",code:"YF1601",price:1170},{series:"Fabric Life - YF16 110″",code:"YF1604",price:1170},{series:"Fabric Life - YF16 110″",code:"YF1605",price:1170},{series:"Fabric Life - YF16 110″",code:"YF1606",price:1170},{series:"Fabric Life - YF16 110″",code:"YF1607",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16011",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16014",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16016",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16017",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16018",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16019",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16020",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16021",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16022",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16023",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16030",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16031",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16032",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16034",price:1170},{series:"Fabric Life - YF16 110″",code:"YF16036",price:1170},{series:"Fabric Life - Burlap 110″",code:"Albin",price:1320},{series:"Fabric Life - Burlap 110″",code:"Anthracite",price:1320},{series:"Fabric Life - Burlap 110″",code:"Linen",price:1320},{series:"Fabric Life - Burlap 110″",code:"Cream",price:1320},{series:"Fabric Life - Burlap 110″",code:"Flax",price:1320},{series:"Fabric Life - Burlap 110″",code:"Metallic",price:1320},{series:"Fabric Life - Burlap 110″",code:"Fawn",price:1320},{series:"Fabric Life - Burlap 110″",code:"Steel Grey",price:1320},{series:"Fabric Life - Burlap 110″",code:"Pinecone",price:1320},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-1",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-2",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-3",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-4",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-6",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-7",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-8",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-9",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-10",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-11",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-12",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-13",price:1220},{series:"Fabric Life - SL812 / 1812 110″",code:"1812-14",price:1220},{series:"Fabric Life - RY Dimout",code:"RY Dimout curtains series",price:620}];
+
+const SHEER=[{series:"Fabric Registry - Sheer",code:"Voile (Sheer) SR400",price:188},{series:"Fabric Registry - Sheer",code:"Zebra (Sheer) SR428",price:224},{series:"Fabric Registry - Sheer",code:"Strips White (Sheer) SR425",price:224},{series:"Fabric Registry - Sheer",code:"Canvass (Sheer) SR424",price:236},{series:"Fabric Registry - Sheer",code:"Maze SR491",price:320},{series:"Fabric Registry - Sheer",code:"Line SR493",price:332},{series:"Fabric Registry - Sheer",code:"Tetris SR410",price:308},{series:"Fabric Registry - Sheer",code:"Summer SR500",price:368},{series:"Fabric Registry - Sheer",code:"Twine SR427",price:344},{series:"Fabric Registry - Sheer",code:"Square SR431",price:452},{series:"Fabric Registry - Sheer",code:"Lily SR499",price:452},{series:"Fabric Registry - Sheer",code:"Fresco SR433",price:500},{series:"Fabric Collection No. 4 - Sheer",code:"2028-38 Sheer",price:260},{series:"Fabric Collection No. 4 - Sheer",code:"2028-39 Sheer",price:260},{series:"Fabric Collection No. 4 - Sheer",code:"2028-37 Sheer",price:236},{series:"Fabric Collection No. 4 - Sheer",code:"2028-115 Sheer",price:308},{series:"Fabric Collection No. 4 - Sheer",code:"2028-62 Sheer",price:284},{series:"Fabric Collection No. 4 - Sheer",code:"2028-33 Sheer",price:260},{series:"Fabric Life - Sheer",code:"J-01",price:390},{series:"Fabric Life - Sheer",code:"J-02",price:390},{series:"Fabric Life - Sheer",code:"J-06",price:390},{series:"Fabric Life - Sheer",code:"J-09",price:390},{series:"Fabric Life - Sheer",code:"J-10",price:390},{series:"Fabric Life - Sheer",code:"J-11",price:390},{series:"Fabric Life - Sheer",code:"J-12",price:390},{series:"Fabric Life - Sheer",code:"J-13",price:390},{series:"Fabric Life - Sheer",code:"J-16",price:340},{series:"Fabric Life - Sheer",code:"J-19",price:320},{series:"Fabric Life - Sheer",code:"J-24",price:340},{series:"Fabric Life - Sheer",code:"J-26",price:320},{series:"Fabric Life - Sheer",code:"J-27",price:320},{series:"Fabric Life - Sheer",code:"J-28",price:340},{series:"Fabric Life - Sheer",code:"J-31",price:320},{series:"Fabric Life - Sheer",code:"J-38",price:340},{series:"Fabric Life - Sheer",code:"J-53",price:300},{series:"Fabric Life - Sheer",code:"J-54",price:340},{series:"Fabric Life - Sheer",code:"J-57",price:340},{series:"Fabric Life - Sheer",code:"J-61",price:360},{series:"Fabric Life - Sheer",code:"J-65",price:360},{series:"Fabric Life - Sheer",code:"J-67",price:360},{series:"Fabric Life - Sheer",code:"J-68",price:360},{series:"Fabric Life - Sheer",code:"J-73",price:320},{series:"Fabric Life - Sheer",code:"T-1",price:200},{series:"Fabric Life - Sheer",code:"T-2",price:200},{series:"Fabric Life - Sheer",code:"T-3",price:200},{series:"Fabric Life - Sheer",code:"T-13",price:310},{series:"Fabric Life - Sheer",code:"T-24",price:320},{series:"Fabric Life - Sheer",code:"GS280-15",price:280},{series:"Fabric Life - Sheer",code:"PV-1",price:160},{series:"Fabric Life - Sheer",code:"PV-2",price:160},{series:"Fabric Life - Sheer",code:"PV-3",price:160}];
+
+const ALL_FABRICS=[...OUTER,...SHEER];
+
+function groupBy(arr,key){
+  return arr.reduce((g,item)=>{(g[item[key]]=g[item[key]]||[]).push(item);return g},{});
+}
+
+function buildSelect(selEl,fabrics,placeholder){
+  const grouped=groupBy(fabrics,'series');
+  let html=`<option value="">${placeholder}</option>`;
+  for(const [series,items] of Object.entries(grouped)){
+    html+=`<optgroup label="${series}">`;
+    items.forEach(f=>{
+      html+=`<option value="${f.code}" data-price="${f.price}">${f.code} — ₱${f.price.toLocaleString()}/yd</option>`;
+    });
+    html+=`</optgroup>`;
+  }
+  selEl.innerHTML=html;
+}
+
+function onFabricSelect(){
+  const sel=document.getElementById('fabric-select');
+  const opt=sel.options[sel.selectedIndex];
+  const price=opt?parseFloat(opt.dataset.price)||0:0;
+  const pill=document.getElementById('fabric-price-pill');
+  if(price>0){
+    pill.textContent='₱'+price.toLocaleString()+' / yard';
+    pill.className='price-pill';
+    document.getElementById('fp').value=price;
+  } else {
+    pill.textContent='No fabric selected';
+    pill.className='price-pill empty';
+    document.getElementById('fp').value=0;
+  }
+  calc();
+}
+
+function onLiningSelect(){
+  const sel=document.getElementById('lining-select');
+  const opt=sel.options[sel.selectedIndex];
+  const price=opt?parseFloat(opt.dataset.price)||0:0;
+  const pill=document.getElementById('lining-price-pill');
+  if(price>0){
+    pill.textContent='₱'+price.toLocaleString()+' / yard';
+    pill.className='price-pill';
+    document.getElementById('lp').value=price;
+  } else {
+    pill.textContent='No lining selected';
+    pill.className='price-pill empty';
+    document.getElementById('lp').value=0;
+  }
+  calc();
+}
+
+function onManualPrice(){
+  document.getElementById('fabric-select').value='';
+  const p=parseFloat(document.getElementById('fp').value)||0;
+  const pill=document.getElementById('fabric-price-pill');
+  if(p>0){pill.textContent='₱'+p.toLocaleString()+' / yard (manual)';pill.className='price-pill';}
+  else{pill.textContent='No fabric selected';pill.className='price-pill empty';}
+  calc();
+}
+
+function onManualLiningPrice(){
+  document.getElementById('lining-select').value='';
+  const p=parseFloat(document.getElementById('lp').value)||0;
+  const pill=document.getElementById('lining-price-pill');
+  if(p>0){pill.textContent='₱'+p.toLocaleString()+' / yard (manual)';pill.className='price-pill';}
+  else{pill.textContent='No lining selected';pill.className='price-pill empty';}
+  calc();
+}
+
+function onTypeChange(){
+  const thick=document.getElementById('ftype').value==='thick';
+  const tog=document.getElementById('ltog');
+  const badge=document.getElementById('lbadge');
+  const sub=document.getElementById('lsub');
+  if(!thick){
+    tog.checked=true;tog.disabled=true;
+    badge.textContent='required for thin fabric';badge.className='badge badge-req';
+    sub.textContent='Lining is charged by fabric yards only — no extra labor fee (labor is already covered)';
+  } else {
+    tog.disabled=false;
+    badge.textContent='optional for thick fabric';badge.className='badge badge-opt';
+    sub.textContent='Thick fabric — uncheck if lining is not needed';
+  }
+  calc();
+}
+
+function calc(){
+  const w=parseFloat(document.getElementById('w').value)||0;
+  const l=parseFloat(document.getElementById('l').value)||0;
+  const unit=document.getElementById('unit').value;
+  const folds=parseFloat(document.getElementById('folds').value)||0;
+  const fsp=parseFloat(document.getElementById('fsp').value)||20;
+  const fp=parseFloat(document.getElementById('fp').value)||0;
+  const lp=parseFloat(document.getElementById('lp').value)||0;
+  const withLining=document.getElementById('ltog').checked;
+
+  document.getElementById('lining-fields').className='lining-fields'+(withLining?'':' hidden');
+  document.getElementById('lining-row').className='trow'+(withLining?'':' muted');
+
+  const wCm=w*CM[unit],lCm=l*CM[unit];
+  const cutW=wCm+8,cutL=lCm+13+(folds*fsp*2);
+  const wYd=cutW/91.44,lYd=cutL/91.44;
+  const yards=Math.ceil((wYd*lYd/0.9144)*10)/10;
+
+  const area=(wCm/30.48)*(lCm/30.48);
+  const billed=Math.max(area,15);
+  const labor=billed*300;
+  const fabricCost=yards*fp;
+  const liningCost=withLining?yards*lp:0;
+  const total=labor+fabricCost+liningCost;
+  const profit=total*0.50;
+  const clientPrice=total+profit;
+
+  document.getElementById('warnbox').style.display=area<15?'block':'none';
+  document.getElementById('r-area').textContent=area.toFixed(2);
+  document.getElementById('r-billed').textContent=billed.toFixed(2);
+  document.getElementById('r-yds').textContent=yards.toFixed(2);
+  document.getElementById('r-cut').textContent=cutW.toFixed(1)+' × '+cutL.toFixed(1);
+  document.getElementById('r-labor').textContent=fmt(labor);
+  document.getElementById('d-fabric').textContent=yards.toFixed(2)+' yds × ₱'+fp.toFixed(2);
+  document.getElementById('r-fabric').textContent=fmt(fabricCost);
+  document.getElementById('d-lining').textContent=withLining?yards.toFixed(2)+' yds × ₱'+lp.toFixed(2):'no lining';
+  document.getElementById('r-lining').textContent=withLining?fmt(liningCost):'₱0.00';
+  document.getElementById('r-total').textContent=fmt(total);
+  document.getElementById('r-profit').textContent=fmt(profit);
+  document.getElementById('r-client').textContent=fmt(clientPrice);
+}
+
+// Init
+buildSelect(document.getElementById('fabric-select'),ALL_FABRICS,'— choose a fabric —');
+buildSelect(document.getElementById('lining-select'),ALL_FABRICS,'— choose a lining —');
+calc();
+</script>
+</body>
+</html>
